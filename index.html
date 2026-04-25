@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>給妳的驚喜</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background-color: #000;
+            font-family: "Microsoft JhengHei", sans-serif;
+            user-select: none; -webkit-user-select: none;
+        }
+        #background {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('us.jpg') no-repeat center center; 
+            background-size: cover; filter: brightness(0.4); z-index: -1;
+        }
+        #hint {
+            position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%);
+            color: #FFB6C1; font-size: 16px; letter-spacing: 3px;
+            background: rgba(0, 0, 0, 0.6); padding: 10px 25px;
+            border-radius: 30px; animation: breathe 2s infinite; z-index: 10;
+        }
+        @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    </style>
+</head>
+<body>
+    <div id="background"></div>
+    <canvas id="heartCanvas"></canvas>
+    <div id="hint">點擊螢幕，開啟驚喜</div>
+
+    <script>
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+        let ww, wh, particles = [], isScattered = false;
+
+        const messages = ["我愛妳", "妳是我的唯一", "想和妳在一起", "永遠愛妳", "妳是最棒的", "心裡只有妳", "手牽手一起走", "遇見妳是我的幸運", "我的全世界都是妳", "今天也要想我哦", "守護妳一輩子", "這輩子只認定妳", "妳是最可愛的女孩", "想給妳全世界的溫柔", "不管發生什麼我都在", "妳比妳想像中更堅強", "累了就抱抱我", "一起努力變成更好的人", "妳的努力我都有看到", "別擔心，有我在妳身後", "妳就是我的驕傲", "今天也辛苦了，寶貝", "我會一直支持妳", "妳值得世上所有的美好"];
+        const colors = ["#FFB6C1", "#FFC0CB", "#FF69B4", "#FF1493", "#DB7093"];
+
+        function init() {
+            ww = canvas.width = window.innerWidth;
+            wh = canvas.height = window.innerHeight;
+            createHeart();
+        }
+
+        function createHeart() {
+            particles = [];
+            const precision = 0.18;
+            const scale = Math.min(ww, wh) / 40;
+            for (let t = 0; t < Math.PI * 2; t += precision) {
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                particles.push(new Particle(ww/2 + x * scale, wh * 0.42 + y * scale, true));
+            }
+        }
+
+        class Particle {
+            constructor(destX, destY, inHeart = false) {
+                this.x = ww / 2;
+                this.y = wh * 0.42;
+                this.destX = destX;
+                this.destY = destY;
+                this.inHeart = inHeart;
+                this.text = messages[Math.floor(Math.random() * messages.length)];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.size = Math.random() * 3 + 14;
+                this.opacity = 0;
+                this.friction = 0.06;
+                this.seed = Math.random() * 100; // 用於呼吸感的隨機種子
+            }
+
+            update() {
+                // 飛向目標點
+                this.x += (this.destX - this.x) * this.friction;
+                this.y += (this.destY - this.y) * this.friction;
+                
+                if (this.opacity < 1) this.opacity += 0.02;
+
+                // 到達目標後（距離很近時）加入微弱呼吸動態
+                if (Math.abs(this.x - this.destX) < 1) {
+                    this.x += Math.sin(Date.now() * 0.001 + this.seed) * 0.15;
+                    this.y += Math.cos(Date.now() * 0.001 + this.seed) * 0.15;
+                }
+            }
+
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                // 霓虹感加強
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.font = `bold ${this.size}px "Microsoft JhengHei"`;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function scatter() {
+            if (isScattered) return;
+            isScattered = true;
+            document.getElementById('hint').style.display = 'none';
+
+            // 1. 原有的愛心粒子：直接領取螢幕隨機座標並飛過去（不會消失）
+            particles.forEach(p => {
+                p.destX = Math.random() * (ww - 120) + 60;
+                p.destY = Math.random() * (wh - 120) + 60;
+                p.friction = 0.04; 
+            });
+
+            // 2. 背景粒子生成：像雪花落葉般層次填滿
+            const extraCount = 200;
+            for (let i = 0; i < extraCount; i++) {
+                setTimeout(() => {
+                    const targetX = Math.random() * (ww - 120) + 60;
+                    const targetY = Math.random() * (wh - 120) + 60;
+                    const p = new Particle(targetX, targetY);
+                    // 粒子從愛心中心緩緩長出並飛向定點
+                    p.x = ww / 2;
+                    p.y = wh * 0.42;
+                    p.friction = 0.03;
+                    particles.push(p);
+                }, i * 35); // 拉長間隔，增加層次感
+            }
+        }
+
+        function render() {
+            // 保留微弱拖曳感 (0.15 黑色覆蓋)，增加移動時的流光質感
+            ctx.fillStyle = "rgba(0, 0, 0, 0.15)";
+            ctx.fillRect(0, 0, ww, wh);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(render);
+        }
+
+        window.addEventListener('mousedown', scatter);
+        window.addEventListener('touchstart', (e) => { e.preventDefault(); scatter(); }, {passive: false});
+        window.addEventListener('resize', init);
+
+        init();
+        render();
+    </script>
+</body>
+</html>
